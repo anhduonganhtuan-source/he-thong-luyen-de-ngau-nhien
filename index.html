@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ Thống Luyện Tập & Kiểm Tra Hóa Học THPT</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+    }
+    .question-content table {
+      width: 100% !important;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .question-content th, .question-content td {
+      border: 1px solid #cbd5e1 !important;
+      padding: 8px 10px !important;
+    }
+    .question-content img {
+      max-width: 100%;
+      height: auto;
+      margin: 10px auto;
+      display: block;
+      border-radius: 8px;
+    }
+    .question-content p {
+      margin-bottom: 0.5rem;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800">
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- CUSTOM CONFIRM MODAL -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3 class="text-base font-extrabold text-slate-800">Xác nhận thoát bài làm</h3>
+      </div>
+      <p class="text-sm text-slate-600 mb-5">
+        Bạn có chắc chắn muốn dừng bài kiểm tra hiện tại và quay về màn hình thiết lập không? Kết quả đang làm sẽ không được lưu.
+      </p>
+      <div class="flex justify-end gap-2.5">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          Tiếp tục làm bài
+        </button>
+        <button onclick="proceedBackToSetup()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+          Thoát bài làm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="bg-gradient-to-r from-indigo-700 via-blue-700 to-cyan-600 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur flex items-center justify-center text-xl font-bold shadow-inner">
+          <i class="fa-solid fa-flask-vial"></i>
+        </div>
+        <div>
+          <h1 class="text-lg md:text-xl font-extrabold tracking-tight">HỆ THỐNG LUYỆN ĐỀ HÓA HỌC</h1>
+          <p class="text-xs text-blue-100 flex items-center gap-1.5" id="headerBankStatus">
+            <i class="fa-solid fa-spinner fa-spin"></i> Đang đồng bộ dữ liệu từ data.json...
+          </p>
+        </div>
+      </div>
+
+      <!-- Hiển thị thông tin học sinh khi đang làm bài -->
+      <div class="flex items-center gap-3">
+        <div id="headerStudentBadge" class="hidden px-3 py-1.5 rounded-xl bg-white/15 text-xs font-semibold flex items-center gap-2">
+          <i class="fa-solid fa-user-graduate"></i>
+          <span id="headerStudentText">Học sinh</span>
+        </div>
+        <button id="btnResetToHome" onclick="openConfirmModal()" class="hidden px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate-left"></i> Đổi cấu hình
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6">
+
+    <!-- ==================== MÀN HÌNH 1: THIẾT LẬP BÀI LÀM ==================== -->
+    <section id="setupScreen" class="space-y-6">
+
+      <!-- 1. Thông tin Học sinh & Chọn Khối Lớp -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-user-check text-indigo-600"></i>
+            1. Thông tin học sinh & Chọn khối lớp ôn tập
+          </h2>
+          <span id="dataCountBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
+            Đang tải...
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <!-- Họ và tên -->
+          <div class="md:col-span-5">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">
+              Họ và tên học sinh <span class="text-rose-500">*</span>
+            </label>
+            <div class="relative">
+              <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+              <input
+                type="text"
+                id="studentNameInput"
+                placeholder="Nhập họ và tên (VD: Nguyễn Văn A)"
+                class="w-full pl-9 pr-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+              />
+            </div>
+          </div>
+
+          <!-- Lớp thực tế (VD: 12A1) -->
+          <div class="md:col-span-3">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">
+              Lớp <span class="text-rose-500">*</span>
+            </label>
+            <div class="relative">
+              <i class="fa-solid fa-school absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+              <input
+                type="text"
+                id="studentClassInput"
+                placeholder="VD: 12A1, 11B2..."
+                class="w-full pl-9 pr-3.5 py-2.5 text-sm font-medium rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+              />
+            </div>
+          </div>
+
+          <!-- Chọn nhanh tổ hợp Khối kiến thức -->
+          <div class="md:col-span-4">
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">
+              Chọn khối kiến thức (có thể chọn nhiều khối)
+            </label>
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                id="gradeBtn_10"
+                onclick="toggleGradeSelection('10')"
+                class="py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition hover:border-indigo-300"
+              >
+                <i class="fa-regular fa-square" id="gradeIcon_10"></i>
+                <span>Khối 10</span>
+              </button>
+
+              <button
+                type="button"
+                id="gradeBtn_11"
+                onclick="toggleGradeSelection('11')"
+                class="py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs flex items-center justify-center gap-1.5 transition hover:border-indigo-300"
+              >
+                <i class="fa-regular fa-square" id="gradeIcon_11"></i>
+                <span>Khối 11</span>
+              </button>
+
+              <button
+                type="button"
+                id="gradeBtn_12"
+                onclick="toggleGradeSelection('12')"
+                class="py-2.5 px-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center gap-1.5 transition"
+              >
+                <i class="fa-solid fa-square-check" id="gradeIcon_12"></i>
+                <span>Khối 12</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nút gợi ý tổ hợp khối nhanh: 10-11, 11-12, 10-12, Cả 3 khối -->
+        <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-500 font-medium">Chọn nhanh tổ hợp lớp:</span>
+          <button type="button" onclick="setGradeCombo(['10', '11'])" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 font-semibold transition">
+            Lớp 10 & 11
+          </button>
+          <button type="button" onclick="setGradeCombo(['11', '12'])" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 font-semibold transition">
+            Lớp 11 & 12
+          </button>
+          <button type="button" onclick="setGradeCombo(['10', '12'])" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 font-semibold transition">
+            Lớp 10 & 12
+          </button>
+          <button type="button" onclick="setGradeCombo(['10', '11', '12'])" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-700 font-semibold transition">
+            Cả 3 khối (10, 11, 12)
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Chọn Chương (Tự động lấy từ data.json theo khối đã chọn) & Mức độ -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Cột trái: Danh sách chương tự động theo các lớp đã chọn -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-book-open text-indigo-600"></i>
+                2. Chọn Chương ôn tập
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5" id="selectedGradesSubtitle">
+                Đang hiển thị chương của: Khối 12
+              </p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="toggleAllVisibleChapters(true)" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-600 text-xs font-bold hover:bg-indigo-100 transition">
+                Chọn tất cả chương
+              </button>
+              <button type="button" onclick="toggleAllVisibleChapters(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold hover:bg-slate-200 transition">
+                Bỏ chọn
+              </button>
+            </div>
+          </div>
+
+          <div id="chapterListContainer" class="space-y-2 max-h-80 overflow-y-auto pr-1 flex-1">
+            <!-- Các ô tick chương sẽ được tạo tự động từ data.json -->
+          </div>
+        </div>
+
+        <!-- Cột phải: Chọn mức độ nhận thức & Tỷ lệ -->
+        <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-800 flex items-center gap-2 mb-3">
+              <i class="fa-solid fa-layer-group text-indigo-600"></i>
+              3. Mức độ câu hỏi & Ma trận tỷ lệ
+            </h2>
+
+            <div class="space-y-2.5 mb-4">
+              <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <div class="flex items-center gap-2.5">
+                  <input type="checkbox" class="level-checkbox w-4 h-4 text-indigo-600 rounded" value="NhanBiet" checked onchange="updatePoolStats()" />
+                  <span class="text-sm font-semibold text-slate-700">Nhận biết (NB)</span>
+                </div>
+                <span id="stat_NhanBiet" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0 câu</span>
+              </label>
+
+              <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <div class="flex items-center gap-2.5">
+                  <input type="checkbox" class="level-checkbox w-4 h-4 text-indigo-600 rounded" value="ThongHieu" checked onchange="updatePoolStats()" />
+                  <span class="text-sm font-semibold text-slate-700">Thông hiểu (TH)</span>
+                </div>
+                <span id="stat_ThongHieu" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700">0 câu</span>
+              </label>
+
+              <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <div class="flex items-center gap-2.5">
+                  <input type="checkbox" class="level-checkbox w-4 h-4 text-indigo-600 rounded" value="VanDung" checked onchange="updatePoolStats()" />
+                  <span class="text-sm font-semibold text-slate-700">Vận dụng (VD)</span>
+                </div>
+                <span id="stat_VanDung" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700">0 câu</span>
+              </label>
+
+              <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <div class="flex items-center gap-2.5">
+                  <input type="checkbox" class="level-checkbox w-4 h-4 text-indigo-600 rounded" value="VanDungCao" checked onchange="updatePoolStats()" />
+                  <span class="text-sm font-semibold text-slate-700">Vận dụng cao (VDC)</span>
+                </div>
+                <span id="stat_VanDungCao" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700">0 câu</span>
+              </label>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-indigo-50/80 border border-indigo-100">
+              <label class="flex items-start gap-2.5 cursor-pointer">
+                <input type="checkbox" id="enforceRatioCheckbox" checked class="w-4 h-4 mt-0.5 text-indigo-600 rounded" />
+                <div class="text-xs text-indigo-950">
+                  <span class="font-bold block mb-0.5">Đảm bảo tỷ lệ ma trận chuẩn:</span>
+                  <span>(NB + TH) chiếm <b>60%</b> • VD chiếm <b>30%</b> • VDC chiếm <b>10%</b> tổng số câu hỏi.</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>Số câu khả dụng trong các chương đã chọn:</span>
+            <strong id="filteredTotalBadge" class="text-sm text-indigo-600">0 câu</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Cấu hình Thời gian (Khó/Dễ) & Số lượng câu / Điểm số -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Chế độ kiểm tra & Thời gian -->
+        <div class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2 mb-3">
+            <i class="fa-solid fa-stopwatch text-indigo-600"></i>
+            4. Chế độ kiểm tra & Thời gian mỗi câu
+          </h2>
+
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <label id="cardModeHard" class="cursor-pointer p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/40 transition flex flex-col justify-between" onclick="setExamDifficultyMode('hard')">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-sm font-bold text-indigo-900">Mức độ KHÓ</span>
+                <input type="radio" name="examDiffMode" value="hard" checked class="text-indigo-600" />
+              </div>
+              <p class="text-xs text-slate-600">Thời gian đếm ngược tự động theo từng mức độ câu hỏi.</p>
+            </label>
+
+            <label id="cardModeEasy" class="cursor-pointer p-3.5 rounded-xl border-2 border-slate-200 hover:border-slate-300 transition flex flex-col justify-between" onclick="setExamDifficultyMode('easy')">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-sm font-bold text-slate-800">Mức độ DỄ</span>
+                <input type="radio" name="examDiffMode" value="easy" class="text-indigo-600" />
+              </div>
+              <p class="text-xs text-slate-600">Học sinh tự cài đặt thời gian làm bài cho mỗi câu.</p>
+            </label>
+          </div>
+
+          <!-- Chi tiết thời gian mức Khó -->
+          <div id="hardTimeInfo" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="text-[11px] font-semibold text-emerald-700">Nhận biết</div>
+              <div class="text-sm font-extrabold text-emerald-900">30 giây</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200">
+              <div class="text-[11px] font-semibold text-blue-700">Thông hiểu</div>
+              <div class="text-sm font-extrabold text-blue-900">1p 30s</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+              <div class="text-[11px] font-semibold text-amber-700">Vận dụng</div>
+              <div class="text-sm font-extrabold text-amber-900">3 phút</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
+              <div class="text-[11px] font-semibold text-rose-700">Vận dụng cao</div>
+              <div class="text-sm font-extrabold text-rose-900">5 phút</div>
+            </div>
+          </div>
+
+          <!-- Tùy chỉnh thời gian mức Dễ -->
+          <div id="easyTimeConfig" class="hidden space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-slate-700">Thời gian cho mỗi câu (giây):</label>
+              <div class="flex items-center gap-2">
+                <input type="number" id="easyCustomSeconds" value="120" min="10" max="3600" class="w-24 px-3 py-1.5 text-sm font-bold text-center rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none" />
+                <span class="text-xs text-slate-500">giây/câu</span>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500">
+              Gợi ý: 60 giây = 1 phút, 120 giây = 2 phút, 180 giây = 3 phút.
+            </p>
+          </div>
+        </div>
+
+        <!-- Cấu hình Số câu & Thang điểm -->
+        <div class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-calculator text-indigo-600"></i>
+                5. Số lượng câu hỏi & Cách tính điểm
+              </h2>
+              <button type="button" onclick="setStandard28Questions()" class="text-xs font-semibold text-indigo-600 hover:underline">
+                Đặt chuẩn 28 câu (Thang 10)
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 mb-4">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Trắc nghiệm (TN)</label>
+                <input type="number" id="countTN" value="18" min="0" max="100" onchange="updateScorePreview()" class="w-full px-2.5 py-1.5 text-sm font-extrabold text-center rounded-lg border border-slate-300 bg-white" />
+                <div class="text-[11px] text-slate-500 mt-1 text-center">Có: <span id="availTN" class="font-bold">0</span> câu</div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Đúng / Sai (Đ/S)</label>
+                <input type="number" id="countDS" value="4" min="0" max="100" onchange="updateScorePreview()" class="w-full px-2.5 py-1.5 text-sm font-extrabold text-center rounded-lg border border-slate-300 bg-white" />
+                <div class="text-[11px] text-slate-500 mt-1 text-center">Có: <span id="availDS" class="font-bold">0</span> câu</div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Trả lời ngắn (TLN)</label>
+                <input type="number" id="countTLN" value="6" min="0" max="100" onchange="updateScorePreview()" class="w-full px-2.5 py-1.5 text-sm font-extrabold text-center rounded-lg border border-slate-300 bg-white" />
+                <div class="text-[11px] text-slate-500 mt-1 text-center">Có: <span id="availTLN" class="font-bold">0</span> câu</div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input type="radio" name="scoringMode" value="proportional" checked onchange="updateScorePreview()" class="mt-0.5 text-indigo-600" />
+                <div class="text-xs">
+                  <span class="font-bold text-slate-800 block">Chia đều điểm theo cấu trúc chuẩn (Tổng 10 điểm):</span>
+                  <span class="text-slate-600">Phần TN = <b>4,5đ</b> • Phần Đ/S = <b>4,0đ</b> (4 ý: 100%, 3 ý: 50%, 2 ý: 25%, 1 ý: 10% điểm câu) • Phần TLN = <b>1,5đ</b>.</span>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+                <input type="radio" name="scoringMode" value="fixed" onchange="updateScorePreview()" class="mt-0.5 text-indigo-600" />
+                <div class="text-xs">
+                  <span class="font-bold text-slate-800 block">Điểm cố định từng câu:</span>
+                  <span class="text-slate-600">TN = <b>0,25đ</b>/câu • TLN = <b>0,25đ</b>/câu • Đ/S: đúng 4 ý <b>1,0đ</b>; 3 ý <b>0,5đ</b>; 2 ý <b>0,25đ</b>; 1 ý <b>0,1đ</b>.</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div id="scorePreviewBox" class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-600 flex justify-between items-center">
+            <span>Tổng số câu: <strong id="previewTotalQ" class="text-indigo-700">28 câu</strong></span>
+            <span>Điểm tối đa: <strong id="previewMaxScore" class="text-emerald-700">10,00 điểm</strong></span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Nút Bắt đầu -->
+      <div class="flex justify-center pt-2">
+        <button
+          type="button"
+          onclick="startQuiz()"
+          class="w-full md:w-auto min-w-[290px] px-8 py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-extrabold text-base shadow-lg shadow-indigo-500/30 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-3"
+        >
+          <i class="fa-solid fa-play"></i>
+          <span>BẮT ĐẦU LÀM BÀI</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== MÀN HÌNH 2: LÀM BÀI (TỪNG CÂU) ==================== -->
+    <section id="quizScreen" class="hidden space-y-5">
+      
+      <!-- Thanh trạng thái & Đồng hồ đếm ngược -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          
+          <!-- Tiến độ câu -->
+          <div class="flex items-center gap-3">
+            <div class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-extrabold text-sm shadow-sm">
+              Câu <span id="currentQIndex">1</span> / <span id="totalQCount">28</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <span id="badgeQType" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Trắc nghiệm</span>
+              <span id="badgeQLevel" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-700">Nhận biết</span>
+              <span id="badgeQChapter" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700">Chương 1</span>
+            </div>
+          </div>
+
+          <!-- Đồng hồ đếm ngược cho câu hiện tại -->
+          <div class="flex items-center gap-3 ml-auto">
+            <div class="text-right">
+              <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Thời gian câu này</div>
+              <div id="timerText" class="text-xl font-black text-slate-800 tabular-nums">00:30</div>
+            </div>
+            <div id="timerIconBox" class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg font-bold">
+              <i class="fa-regular fa-clock"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thanh progress thời gian của câu -->
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-3">
+          <div id="timerProgressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- Nội dung câu hỏi -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 md:p-7">
+        <div id="questionContentBox" class="question-content text-base md:text-lg text-slate-800 leading-relaxed mb-6">
+          <!-- Nội dung HTML của câu hỏi -->
+        </div>
+
+        <!-- Khu vực trả lời -->
+        <div id="answerAreaBox" class="space-y-3"></div>
+
+        <!-- Nút xác nhận chuyển câu -->
+        <div class="mt-7 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <span class="text-xs text-slate-400">
+            <i class="fa-solid fa-bolt text-amber-500 mr-1"></i>
+            Lưu ý: Qua câu kế tiếp hoặc khi hết giờ sẽ tự động khóa câu hiện tại.
+          </span>
+          <button
+            type="button"
+            onclick="submitCurrentQuestion(false)"
+            id="btnNextQuestion"
+            class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition flex items-center gap-2 ml-auto"
+          >
+            <span>Câu kế tiếp</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MÀN HÌNH 3: KẾT QUẢ & XEM LẠI ==================== -->
+    <section id="resultScreen" class="hidden space-y-6">
+      
+      <!-- Bảng tổng kết điểm -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 text-center">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-100 text-indigo-600 text-3xl mb-3">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+        <h2 class="text-2xl font-extrabold text-slate-800">KẾT QUẢ BÀI LÀM</h2>
+
+        <!-- Thông tin học sinh trên bảng điểm -->
+        <div class="mt-2 inline-flex flex-wrap items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">
+          <span><i class="fa-solid fa-user mr-1 text-indigo-600"></i>Họ tên: <span id="resultStudentName" class="text-indigo-700">---</span></span>
+          <span class="text-slate-300">|</span>
+          <span><i class="fa-solid fa-users-rectangle mr-1 text-indigo-600"></i>Lớp: <span id="resultStudentClass" class="text-indigo-700">---</span></span>
+          <span class="text-slate-300">|</span>
+          <span><i class="fa-solid fa-layer-group mr-1 text-indigo-600"></i>Khối: <span id="resultSelectedGrades" class="text-indigo-700">---</span></span>
+        </div>
+
+        <div class="my-6 block">
+          <div class="inline-block px-8 py-4 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white shadow-lg">
+            <div class="text-xs uppercase tracking-wider text-indigo-200 font-semibold">Tổng điểm đạt được</div>
+            <div class="text-4xl md:text-5xl font-black mt-1">
+              <span id="finalTotalScore">0,00</span>
+              <span class="text-xl font-normal text-indigo-200">/ <span id="finalMaxScore">10,00</span>đ</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Điểm chi tiết 3 phần -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto text-left">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-slate-500 uppercase">Phần I: Trắc nghiệm</div>
+            <div class="text-xl font-extrabold text-slate-800 mt-1" id="resScoreTN">0.00 / 4.50 đ</div>
+            <div class="text-xs text-slate-500 mt-0.5" id="resDetailTN">Đúng 0/0 câu</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-slate-500 uppercase">Phần II: Đúng / Sai</div>
+            <div class="text-xl font-extrabold text-slate-800 mt-1" id="resScoreDS">0.00 / 4.00 đ</div>
+            <div class="text-xs text-slate-500 mt-0.5" id="resDetailDS">0/0 ý</div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs font-bold text-slate-500 uppercase">Phần III: Trả lời ngắn</div>
+            <div class="text-xl font-extrabold text-slate-800 mt-1" id="resScoreTLN">0.00 / 1.50 đ</div>
+            <div class="text-xs text-slate-500 mt-0.5" id="resDetailTLN">Đúng 0/0 câu</div>
+          </div>
+        </div>
+
+        <!-- Thống kê tỷ lệ mức độ đã ra -->
+        <div id="resultRatioSummary" class="mt-4 text-xs text-slate-500"></div>
+
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+          <button type="button" onclick="startQuiz()" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition flex items-center gap-2 shadow">
+            <i class="fa-solid fa-rotate"></i> Làm đề ngẫu nhiên mới
+          </button>
+          <button type="button" onclick="backToSetup()" class="px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition flex items-center gap-2">
+            <i class="fa-solid fa-sliders"></i> Đổi chương / Cấu hình
+          </button>
+        </div>
+      </div>
+
+      <!-- Chi tiết từng câu đã làm -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-list-check text-indigo-600"></i>
+          Chi tiết đáp án & Điểm từng câu
+        </h3>
+        <div id="reviewListContainer" class="space-y-4"></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script>
+    // Dữ liệu dự phòng (tự động dùng khi chạy thử trên môi trường chưa có file data.json)
+    const FALLBACK_QUESTIONS = [
+      {
+        "grade": "12", "chapterId": "12_c8", "unit": "12.8.2", "type": "tra_loi_ngan", "level": "VanDungCao",
+        "content": "Tiến hành oxi hoá phức K<sub>3</sub>[Co(CN)<sub>5</sub>] trong dung dịch KCN ở nhiệt độ thấp bằng khí oxygen, người ta tách được một phức chất A có dạng: K<sub>x</sub>Co<sub>2</sub>(CN)<sub>y</sub>O<sub>z</sub>. Thành phần phần trăm theo khối lượng các nguyên tố trong A cho trong bảng sau: %C = 18,634; %N = 21,739; %O = 4,969; Kim loại = 54,659. Tổng số nguyên tử trong phức A là bao nhiêu?",
+        "answers": [], "correctAnswer": "20", "id": "Q_1791916570780"
+      },
+      {
+        "grade": "12", "chapterId": "12_c7", "unit": "12.7.1", "type": "tra_loi_ngan", "level": "VanDungCao",
+        "content": "Độ tan trong nước của MgSO<sub>4</sub> ở 20 °C và 80 °C lần lượt là 33,7 gam và 55,8 gam (trong 100 gam nước). Làm lạnh 779 gam dung dịch bão hòa MgSO<sub>4</sub> từ 80 °C xuống 20 °C thì thấy có 350,55 gam chất rắn MgSO<sub>4</sub>.nH<sub>2</sub>O kết tinh. Tính giá trị của n.",
+        "answers": [], "correctAnswer": "7", "id": "Q_1791916466744"
+      },
+      {
+        "grade": "12", "chapterId": "12_c1", "unit": "12.1.1", "type": "tra_loi_ngan", "level": "ThongHieu",
+        "content": "Cho các ester: ethyl formate, vinyl acetate, triolein, methyl acrylate, phenyl acetate. Có bao nhiêu chất trong dãy khi thủy phân trong dung dịch NaOH (dư), đun nóng sinh ra alcohol?",
+        "answers": [], "correctAnswer": "3", "id": "Q_1791916322582"
+      },
+      {
+        "grade": "12", "chapterId": "12_c2", "unit": "12.2.3", "type": "tra_loi_ngan", "level": "VanDung",
+        "content": "<p>Quá trình quang hợp tạo ra lương thực, cân bằng lượng khí CO<sub>2</sub> và O<sub>2</sub> trong khí quyển. Giả thuyết quá trình quang hợp tạo ra tinh bột trong hạt gạo xảy ra theo hai giai đoạn sau với hiệu suất cả quá trình đạt 100%:</p><p>6CO<sub>2</sub> + 6H<sub>2</sub>O → C<sub>6</sub>H<sub>12</sub>O<sub>6</sub> + 6O<sub>2</sub></p><p>nC<sub>6</sub>H<sub>12</sub>O<sub>6</sub> → (C<sub>6</sub>H<sub>10</sub>O<sub>5</sub>)<sub>n</sub> + nH<sub>2</sub>O</p>Trên một thửa ruộng, mỗi vụ tạo ra 324 kg gạo (chứa 80% tinh bột), đồng thời đã hấp thụ V m<sup>3</sup> khí CO<sub>2</sub> (25 °C, 1 bar) để tạo ra lượng tinh bột trên. Giá trị của V là bao nhiêu? (Kết quả cuối cùng làm tròn đến hàng đơn vị).",
+        "answers": [], "correctAnswer": "238", "id": "Q_1791916297733"
+      },
+      {
+        "grade": "12", "chapterId": "12_c4", "unit": "12.4.1", "type": "tra_loi_ngan", "level": "ThongHieu",
+        "content": "Cho các polymer: tơ tằm; polystyrene; tơ nitron; polyethylene; nylon–6,6; tơ visco. Trong số các polymer trên, có bao nhiêu polymer được tổng hợp bằng phản ứng trùng hợp?",
+        "answers": [], "correctAnswer": "3", "id": "Q_1791916265069"
+      },
+      {
+        "grade": "12", "chapterId": "12_c6", "unit": "12.6.3", "type": "tra_loi_ngan", "level": "VanDung",
+        "content": "<p>Một thanh Mg nặng 6,00 kg được gắn vào một đường ống dẫn nước bằng thép chôn dưới đất ẩm để chống ăn mòn. Giả thiết khi đó sẽ xuất hiện một dòng điện chạy giữa thanh Mg và đường ống có cường độ không đổi là 0,025 A. Tính thời gian (theo năm) sử dụng của thanh Mg trên. Biết It = n<sub>e</sub>F với F = 96500.</p>",
+        "answers": [], "correctAnswer": "61,2", "id": "Q_1791916242319"
+      },
+      {
+        "grade": "10", "chapterId": "10_c5", "unit": "10.5.3", "type": "dung_sai", "level": "VanDung",
+        "content": "<p>Hợp chất E có dạng XY<sub>2</sub> có tổng số proton là 24 và X, Y thuộc cùng một chu kì nhưng số thứ tự nhóm lại cách nhau 2 đơn vị (biết Z<sub>X</sub> &lt; Z<sub>Y</sub>). Cho bảng thông tin độ âm điện và năng lượng liên kết:</p><table border='1'><tbody><tr><td>Độ âm điện</td><td>B: 1,5</td><td>C: 2,5</td><td>N: 3,0</td><td>O: 3,5</td><td>F: 4,0</td></tr><tr><td>Năng lượng liên kết E<sub>b</sub> (kJ/mol)</td><td>H–O: 467</td><td>C–O: 358</td><td>C=O: 745</td><td>N=O: 607</td><td>O=O: 498</td></tr></tbody></table>Cho các phát biểu sau:",
+        "answers": [
+          { "content": "Trong phân tử E có 2 liên kết π.", "correct": true },
+          { "content": "Hợp chất E chứa liên kết cộng hoá trị phân cực nhưng lại là phân tử không phân cực.", "correct": true },
+          { "content": "Tổng năng lượng liên kết trong E là 745 kJ/mol.", "correct": true },
+          { "content": "Hiệu độ âm điện của E lớn hơn 1,7.", "correct": false }
+        ],
+        "correctAnswer": null, "id": "Q_1791915939099"
+      },
+      {
+        "grade": "11", "chapterId": "11_c1", "unit": "11.1.4", "type": "dung_sai", "level": "VanDung",
+        "content": "<p>Đất chua là đất có độ pH dưới 6,5. Một nông dân đã làm thí nghiệm xác định độ pH của đất trồng của mình như sau: lấy một lượng đất cho vào nước vừa lọc lấy phần dung dịch dùng máy pH đo được giá trị pH là 3,602. Cho các phát biểu sau:</p>",
+        "answers": [
+          { "content": "Mẫu đất trên có môi trường acid, thuộc loại đất chua.", "correct": true },
+          { "content": "Nồng độ [H<sup>+</sup>] trong mẫu đất trên bằng khoảng 3.10<sup>–4</sup> M.", "correct": false },
+          { "content": "Có thể cải tạo mẫu đất trên bằng cách bón đạm ammonium như NH<sub>4</sub>Cl.", "correct": false },
+          { "content": "Nếu bón tro thực vật (K<sub>2</sub>CO<sub>3</sub>) sẽ làm tăng giá trị pH của đất vì ion CO<sub>3</sub><sup>2–</sup> bị thuỷ phân tạo môi trường base.", "correct": true }
+        ],
+        "correctAnswer": null, "id": "Q_1791915863084"
+      },
+      {
+        "grade": "12", "chapterId": "12_c5", "unit": "12.5.2", "type": "dung_sai", "level": "ThongHieu",
+        "content": "<p>Cho biết thế điện cực chuẩn của các cặp oxi hoá – khử của các kim loại X, Y, Z, T như sau: E°(X<sup>+</sup>/X) = 0,799V; E°(Y<sup>2+</sup>/Y) = –0,257V; E°(Z<sup>2+</sup>/Z) = –0,44V; E°(T<sup>2+</sup>/T) = 0,340V. Những nhận định sau là đúng hay sai?</p>",
+        "answers": [
+          { "content": "Tính oxi hoá được xếp theo thứ tự Z<sup>2+</sup> &gt; Y<sup>2+</sup> &gt; T<sup>2+</sup> &gt; X<sup>+</sup>.", "correct": false },
+          { "content": "Có 2 kim loại X và T phản ứng với dung dịch HCl tạo khí hydrogen.", "correct": false },
+          { "content": "Phản ứng giữa T<sup>2+</sup>/T và Z<sup>2+</sup>/Z xảy ra theo phương trình T + Z<sup>2+</sup> → T<sup>2+</sup> + Z.", "correct": false },
+          { "content": "Pin Galvani Z–X có sức điện động lớn nhất trong các pin Galvani tạo từ 4 kim loại trên.", "correct": true }
+        ],
+        "correctAnswer": null, "id": "Q_1791915625727"
+      },
+      {
+        "grade": "12", "chapterId": "12_c5", "unit": "12.5.2", "type": "trac_nghiem", "level": "VanDung",
+        "content": "<p>Cho biết sức điện động chuẩn của các pin điện hoá: X–Y (0,20V); M–Y (0,60V); M–Z (0,30V). Dãy gồm các kim loại được sắp xếp theo chiều tăng tính khử của các kim loại là:</p>",
+        "answers": ["Y, X, Z, M.", "X, Y, M, Z.", "M, Z, Y, X.", "X, Y, Z, M."],
+        "correctAnswer": 0, "id": "Q_1791915554162"
+      },
+      {
+        "grade": "12", "chapterId": "12_c6", "unit": "12.6.1", "type": "trac_nghiem", "level": "NhanBiet",
+        "content": "Kim loại nào sau đây có thể dát thành lá mỏng 0,01 mm và dùng làm giấy gói kẹo, gói thuốc lá?",
+        "answers": ["Cu.", "Fe.", "Al.", "Ag."],
+        "correctAnswer": 2, "id": "Q_1791915501013"
+      },
+      {
+        "grade": "10", "chapterId": "10_c7", "unit": "10.7.3", "type": "trac_nghiem", "level": "ThongHieu",
+        "content": "Chất nào sau đây tác dụng với Fe, tạo thành iron(II) bromide?",
+        "answers": ["Br<sub>2</sub>.", "Dung dịch HBr.", "Dung dịch H<sub>2</sub>SO<sub>4</sub>.", "Dung dịch KNO<sub>3</sub>."],
+        "correctAnswer": 1, "id": "Q_1791915385235"
+      },
+      {
+        "grade": "12", "chapterId": "12_c2", "unit": "12.2.3", "type": "trac_nghiem", "level": "ThongHieu",
+        "content": "<p>Trong quá trình sản xuất bia bằng phương pháp lên men sinh học, dưới tác dụng của enzyme sẽ xảy ra quá trình chuyển hoá sau: X → maltose → Y</p>Chất X, Y tương ứng là",
+        "answers": ["tinh bột và fructose.", "cellulose và glucose.", "cellulose và fructose.", "tinh bột và glucose."],
+        "correctAnswer": 3, "id": "Q_1791915110614"
+      },
+      {
+        "grade": "11", "chapterId": "11_c2", "unit": "11.2.1", "type": "trac_nghiem", "level": "NhanBiet",
+        "content": "Trong tự nhiên, nguyên tố nitrogen tồn tại trong",
+        "answers": ["tinh bột.", "cellulose.", "protein.", "glucose."],
+        "correctAnswer": 2, "id": "Q_1791915050897"
+      },
+      {
+        "grade": "12", "chapterId": "12_c3", "unit": "12.3.1", "type": "trac_nghiem", "level": "NhanBiet",
+        "content": "<p>Dung dịch <b>không</b> làm đổi màu quỳ tím là</p>",
+        "answers": ["aniline.", "methylamine.", "acetic acid.", "lysine."],
+        "correctAnswer": 0, "id": "Q_1791914883741"
+      },
+      {
+        "grade": "11", "chapterId": "11_c2", "unit": "11.2.3", "type": "trac_nghiem", "level": "VanDung",
+        "content": "<p>Cho các phát biểu sau:</p><p>(a) Hiện tượng mưa acid là do hiện tượng trái đất đang nóng lên.</p><p>(b) Hiện tượng mưa acid là do cháy rừng hoặc đốt phá rừng làm nương rẫy.</p><p>(c) Khí thải từ nhà máy nhiệt điện, từ nhà máy lọc dầu, nhà máy luyện kim, ...; khói thải ô tô, xe máy, ... góp phần gây ra hiện tượng mưa acid.</p><p>(d) Việc sử dụng các loại nhiên liệu hoá thạch như than đá, dầu mỏ, làm sản sinh ra các chất độc hại như NO<sub>x</sub>, SO<sub>2</sub> góp phần gây ra hiện tượng mưa acid.</p><p>(e) Các quá trình phun trào núi lửa, khói từ đám cháy góp phần gây ra hiện tượng mưa acid.</p>Số phát biểu đúng là",
+        "answers": ["4.", "3.", "2.", "5."],
+        "correctAnswer": 0, "id": "Q_1791914795528"
+      },
+      {
+        "grade": "12", "chapterId": "12_c8", "unit": "12.8.2", "type": "trac_nghiem", "level": "ThongHieu",
+        "content": "<p>Khi cho dung dịch ammonia dư vào dung dịch chứa phức chất [Ni(OH<sub>2</sub>)<sub>6</sub>]<sup>2+</sup> và anion Cl<sup>–</sup> thì có phản ứng sau:</p><p align='center'>[Ni(H<sub>2</sub>O)<sub>6</sub>]<sup>2+</sup>(aq) + 6NH<sub>3</sub>(aq) ⇌ [Ni(NH<sub>3</sub>)<sub>6</sub>]<sup>2+</sup>(aq) + 6H<sub>2</sub>O(l) (1)</p>Phát biểu nào dưới đây là <b>sai</b>?",
+        "answers": [
+          "Trong phản ứng không có sự thay đổi số oxi hoá của các nguyên tố.",
+          "Phản ứng (1) là phản ứng thay thế phối tử.",
+          "Dung dịch sau phản ứng có pH &gt; 7.",
+          "Trong điều kiện của phản ứng (1), phức chất [Ni(NH<sub>3</sub>)<sub>6</sub>]<sup>2+</sup> kém bền hơn phức chất [Ni(OH<sub>2</sub>)<sub>6</sub>]<sup>2+</sup>."
+        ],
+        "correctAnswer": 3, "id": "Q_1791914740425"
+      },
+      {
+        "grade": "12", "chapterId": "12_c2", "unit": "12.2.3", "type": "trac_nghiem", "level": "NhanBiet",
+        "content": "Phát biểu nào sau đây sai?",
+        "answers": [
+          "Amylopectin có cấu trúc mạch phân nhánh.",
+          "Fructose là sản phẩm của phản ứng thủy phân tinh bột.",
+          "Thủy phân hoàn toàn cellulose thu được glucose.",
+          "Fructose và glucose là đồng phân của nhau."
+        ],
+        "correctAnswer": 1, "id": "Q_1791914655947"
+      },
+      {
+        "grade": "11", "chapterId": "11_cd", "unit": "11.CD.1", "type": "trac_nghiem", "level": "NhanBiet",
+        "content": "Trong nông nghiệp, nếu bón nhiều phân superphosphate đơn sẽ làm đất chai cứng. Chất nào sau đây trong phân superphosphate đơn là nguyên nhân chính gây nên hiện tượng chai cứng đất?",
+        "answers": ["Ca(H<sub>2</sub>PO<sub>4</sub>)<sub>2</sub>.", "CaSO<sub>4</sub>.", "Ca(H<sub>2</sub>PO<sub>4</sub>)<sub>2</sub> + CaSO<sub>4</sub>.", "Ca<sub>3</sub>(PO<sub>4</sub>)<sub>2</sub>."],
+        "correctAnswer": 1, "id": "Q_1791914597563"
+      },
+      {
+        "grade": "12", "chapterId": "12_c7", "unit": "12.7.1", "type": "trac_nghiem", "level": "NhanBiet",
+        "content": "Phát biểu nào sau đây là sai?",
+        "answers": [
+          "Thạch cao sống (CaSO<sub>4</sub>.2H<sub>2</sub>O) được dùng để bó bột, đúc tượng.",
+          "Na<sub>2</sub>CO<sub>3</sub> là nguyên liệu quan trọng trong công nghiệp sản xuất thủy tinh.",
+          "Thành phần chính của quặng dolomite là CaMg(CO<sub>3</sub>)<sub>2</sub>.",
+          "Các kim loại kiềm đều có cấu trúc mạng tinh thể lập phương tâm khối."
+        ],
+        "correctAnswer": 0, "id": "Q_1791914462248"
+      }
+    ];
+
+    const CHAPTER_NAMES = {
+      "10_c1": "Hóa 10 - Chương 1: Cấu tạo nguyên tử",
+      "10_c2": "Hóa 10 - Chương 2: Bảng tuần hoàn các nguyên tố",
+      "10_c3": "Hóa 10 - Chương 3: Liên kết hóa học",
+      "10_c4": "Hóa 10 - Chương 4: Phản ứng oxi hóa - khử",
+      "10_c5": "Hóa 10 - Chương 5: Năng lượng hóa học",
+      "10_c6": "Hóa 10 - Chương 6: Tốc độ phản ứng hóa học",
+      "10_c7": "Hóa 10 - Chương 7: Nguyên tố nhóm VIIA (Halogen)",
+      "10_cd": "Hóa 10 - Chuyên đề học tập",
+      "11_c1": "Hóa 11 - Chương 1: Cân bằng hóa học",
+      "11_c2": "Hóa 11 - Chương 2: Nitrogen và Sulfur",
+      "11_c3": "Hóa 11 - Chương 3: Đại cương hóa học hữu cơ",
+      "11_c4": "Hóa 11 - Chương 4: Hydrocarbon",
+      "11_c5": "Hóa 11 - Chương 5: Dẫn xuất Halogen - Alcohol - Phenol",
+      "11_c6": "Hóa 11 - Chương 6: Hợp chất Carbonyl - Carboxylic acid",
+      "11_cd": "Hóa 11 - Chuyên đề học tập",
+      "12_c1": "Hóa 12 - Chương 1: Ester - Lipid",
+      "12_c2": "Hóa 12 - Chương 2: Carbohydrate",
+      "12_c3": "Hóa 12 - Chương 3: Hợp chất chứa Nitrogen",
+      "12_c4": "Hóa 12 - Chương 4: Polymer",
+      "12_c5": "Hóa 12 - Chương 5: Pin điện và điện phân",
+      "12_c6": "Hóa 12 - Chương 6: Đại cương về kim loại",
+      "12_c7": "Hóa 12 - Chương 7: Nguyên tố nhóm IA và nhóm IIA",
+      "12_c8": "Hóa 12 - Chương 8: Sơ lược dãy kim loại chuyển tiếp thứ nhất & Phức chất",
+      "12_cd": "Hóa 12 - Chuyên đề học tập"
+    };
+
+    const LEVEL_INFO = {
+      "NhanBiet": { label: "Nhận biết", badgeClass: "bg-emerald-100 text-emerald-700", hardSeconds: 30 },
+      "ThongHieu": { label: "Thông hiểu", badgeClass: "bg-blue-100 text-blue-700", hardSeconds: 90 },
+      "VanDung": { label: "Vận dụng", badgeClass: "bg-amber-100 text-amber-700", hardSeconds: 180 },
+      "VanDungCao": { label: "Vận dụng cao", badgeClass: "bg-rose-100 text-rose-700", hardSeconds: 300 }
+    };
+
+    const TYPE_INFO = {
+      "trac_nghiem": "Phần I: Trắc nghiệm",
+      "dung_sai": "Phần II: Đúng / Sai",
+      "tra_loi_ngan": "Phần III: Trả lời ngắn"
+    };
+
+    let allQuestions = [];
+    let selectedGrades = new Set(['12']); // Mặc định chọn khối 12, HS có thể bật 10, 11, 12 tùy ý
+    let examDiffMode = 'hard';
+
+    let studentProfile = {
+      name: '',
+      className: ''
+    };
+
+    // Trạng thái lúc làm bài
+    let activeQuizQuestions = [];
+    let currentIdx = 0;
+    let userResponses = [];
+    let timerInterval = null;
+    let timeRemaining = 0;
+    let timeTotalForCurrentQ = 0;
+
+    let tempTNSelection = null;
+    let tempDSSelections = [null, null, null, null];
+
+    function showToast(message, type = 'warning') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colorMap = {
+        warning: 'bg-amber-600 text-white',
+        error: 'bg-rose-600 text-white',
+        success: 'bg-emerald-600 text-white',
+        info: 'bg-indigo-600 text-white'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2 transition transform duration-300 ${colorMap[type] || colorMap.info}`;
+      toast.innerHTML = `<i class="fa-solid fa-circle-info"></i> <span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-x-3');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function openConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function proceedBackToSetup() {
+      closeConfirmModal();
+      backToSetup();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Khôi phục tên & lớp học sinh nếu đã từng nhập trước đó
+      const savedName = localStorage.getItem('chem_student_name') || '';
+      const savedClass = localStorage.getItem('chem_student_class') || '';
+      if (savedName) document.getElementById('studentNameInput').value = savedName;
+      if (savedClass) document.getElementById('studentClassInput').value = savedClass;
+
+      autoLoadDataJson();
+    });
+
+    async function autoLoadDataJson() {
+      const headerStatus = document.getElementById('headerBankStatus');
+      try {
+        // Thêm query timestamp để luôn lấy bản data.json mới nhất từ GitHub
+        const response = await fetch(`./data.json?t=${Date.now()}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const rawData = await response.json();
+
+        // Hỗ trợ cả cấu trúc mảng trực tiếp [...] hoặc object { questions: [...] }
+        const questionArray = Array.isArray(rawData)
+          ? rawData
+          : (Array.isArray(rawData.questions) ? rawData.questions : []);
+
+        if (questionArray.length === 0) {
+          throw new Error("File data.json trống hoặc không đúng định dạng.");
+        }
+
+        setQuestionBank(questionArray, `Đã đồng bộ ${questionArray.length} câu hỏi từ hệ thống`);
+      } catch (err) {
+        console.warn("Chưa tìm thấy file data.json cùng thư mục, sử dụng dữ liệu mẫu:", err.message);
+        setQuestionBank(FALLBACK_QUESTIONS, `Chế độ xem trước (${FALLBACK_QUESTIONS.length} câu mẫu - Sẽ tự nhận data.json khi đẩy lên GitHub)`);
+      }
+    }
+
+    function extractGradeFromQuestion(q) {
+      if (q.grade) return String(q.grade).trim();
+      if (q.chapterId && String(q.chapterId).includes('_')) {
+        return String(q.chapterId).split('_')[0].trim();
+      }
+      return '12';
+    }
+
+    function formatChapterName(chapterId, grade, customChapterName) {
+      if (customChapterName) return customChapterName;
+      if (CHAPTER_NAMES[chapterId]) return CHAPTER_NAMES[chapterId];
+      // Tự động dịch mã kiểu 10_c1, 11_c2, 12_cd nếu không có trong từ điển
+      const match = String(chapterId).match(/^(\d+)_c(\d+)$/i);
+      if (match) {
+        return `Hóa ${match[1]} - Chương ${match[2]}`;
+      }
+      if (String(chapterId).toLowerCase().endsWith('_cd')) {
+        return `Hóa ${grade} - Chuyên đề học tập`;
+      }
+      return `Hóa ${grade} - Chương ${chapterId}`;
+    }
+
+    function setQuestionBank(questions, statusText) {
+      allQuestions = questions
+        .filter(q => q && q.content && q.type && q.level)
+        .map(q => ({
+          ...q,
+          grade: extractGradeFromQuestion(q),
+          chapterId: q.chapterId || `${extractGradeFromQuestion(q)}_c1`
+        }));
+
+      document.getElementById('headerBankStatus').innerHTML =
+        `<i class="fa-solid fa-circle-check text-emerald-300"></i> <span>${statusText}</span>`;
+      document.getElementById('dataCountBadge').textContent = `Tổng kho: ${allQuestions.length} câu`;
+
+      updateGradeButtonsUI();
+      renderChapterCheckboxes();
+      updatePoolStats();
+    }
+
+    function toggleGradeSelection(gradeStr) {
+      if (selectedGrades.has(gradeStr)) {
+        if (selectedGrades.size === 1) {
+          showToast("Cần chọn ít nhất 1 khối lớp để hiển thị chương!", "warning");
+          return;
+        }
+        selectedGrades.delete(gradeStr);
+      } else {
+        selectedGrades.add(gradeStr);
+      }
+      updateGradeButtonsUI();
+      renderChapterCheckboxes();
+      updatePoolStats();
+    }
+
+    function setGradeCombo(gradeList) {
+      selectedGrades = new Set(gradeList);
+      updateGradeButtonsUI();
+      renderChapterCheckboxes();
+      updatePoolStats();
+    }
+
+    function updateGradeButtonsUI() {
+      ['10', '11', '12'].forEach(g => {
+        const btn = document.getElementById(`gradeBtn_${g}`);
+        const icon = document.getElementById(`gradeIcon_${g}`);
+        if (selectedGrades.has(g)) {
+          btn.className = "py-2.5 px-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-xs";
+          icon.className = "fa-solid fa-square-check text-indigo-600";
+        } else {
+          btn.className = "py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs flex items-center justify-center gap-1.5 transition hover:border-indigo-300";
+          icon.className = "fa-regular fa-square text-slate-400";
+        }
+      });
+
+      const sortedGrades = Array.from(selectedGrades).sort((a, b) => Number(a) - Number(b));
+      document.getElementById('selectedGradesSubtitle').textContent =
+        `Đang hiển thị chương của: Khối ${sortedGrades.join(', ')}`;
+    }
+
+    function renderChapterCheckboxes() {
+      const container = document.getElementById('chapterListContainer');
+
+      // Lưu lại trạng thái các chương đã được tick trước đó (nếu có)
+      const previousChecked = new Set(
+        Array.from(document.querySelectorAll('.chapter-checkbox:checked')).map(cb => cb.value)
+      );
+      const hadAnyCheckboxes = document.querySelectorAll('.chapter-checkbox').length > 0;
+
+      // Gom nhóm chương từ dữ liệu JSON theo các khối đã chọn
+      const chapterMap = {};
+      allQuestions.forEach(q => {
+        if (!selectedGrades.has(String(q.grade))) return;
+        const cid = q.chapterId;
+        if (!chapterMap[cid]) {
+          chapterMap[cid] = {
+            id: cid,
+            grade: String(q.grade),
+            title: formatChapterName(cid, q.grade, q.chapterName || q.chapter),
+            count: 0
+          };
+        }
+        chapterMap[cid].count++;
+      });
+
+      const sortedChapters = Object.values(chapterMap).sort((a, b) => {
+        if (a.grade !== b.grade) return Number(a.grade) - Number(b.grade);
+        return a.id.localeCompare(b.id, undefined, { numeric: true });
+      });
+
+      if (sortedChapters.length === 0) {
+        container.innerHTML = `
+          <div class="p-6 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-xs">
+            Không tìm thấy chương nào thuộc Khối ${Array.from(selectedGrades).join(', ')} trong tệp data.json.
+          </div>
+        `;
+        return;
+      }
+
+      const gradeBadgeColors = {
+        '10': 'bg-cyan-100 text-cyan-800',
+        '11': 'bg-amber-100 text-amber-800',
+        '12': 'bg-indigo-100 text-indigo-800'
+      };
+
+      container.innerHTML = sortedChapters.map(ch => {
+        const isChecked = !hadAnyCheckboxes || previousChecked.has(ch.id) || previousChecked.size === 0;
+        const badgeCls = gradeBadgeColors[ch.grade] || 'bg-slate-100 text-slate-700';
+        return `
+          <label class="chapter-item flex items-center justify-between p-2.5 rounded-xl border border-slate-200 hover:bg-indigo-50/40 hover:border-indigo-200 cursor-pointer transition">
+            <div class="flex items-center gap-2.5 pr-2">
+              <input
+                type="checkbox"
+                class="chapter-checkbox w-4 h-4 text-indigo-600 rounded"
+                value="${ch.id}"
+                ${isChecked ? 'checked' : ''}
+                onchange="updatePoolStats()"
+              />
+              <span class="px-2 py-0.5 rounded text-[11px] font-extrabold ${badgeCls} shrink-0">Lớp ${ch.grade}</span>
+              <span class="text-xs md:text-sm font-semibold text-slate-700">${ch.title}</span>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600 whitespace-nowrap">${ch.count} câu</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleAllVisibleChapters(checked) {
+      document.querySelectorAll('.chapter-checkbox').forEach(cb => {
+        cb.checked = checked;
+      });
+      updatePoolStats();
+    }
+
+    function getFilteredPool() {
+      const checkedChapters = Array.from(document.querySelectorAll('.chapter-checkbox:checked')).map(cb => cb.value);
+      const checkedLevels = Array.from(document.querySelectorAll('.level-checkbox:checked')).map(cb => cb.value);
+
+      const byChapterOnly = allQuestions.filter(q =>
+        selectedGrades.has(String(q.grade)) &&
+        checkedChapters.includes(q.chapterId)
+      );
+
+      const pool = byChapterOnly.filter(q => checkedLevels.includes(q.level));
+
+      return { checkedChapters, checkedLevels, byChapterOnly, pool };
+    }
+
+    function updatePoolStats() {
+      const { byChapterOnly, pool } = getFilteredPool();
+
+      const countsLevel = { NhanBiet: 0, ThongHieu: 0, VanDung: 0, VanDungCao: 0 };
+      byChapterOnly.forEach(q => {
+        if (countsLevel[q.level] !== undefined) countsLevel[q.level]++;
+      });
+
+      Object.keys(countsLevel).forEach(lv => {
+        const el = document.getElementById(`stat_${lv}`);
+        if (el) el.textContent = `${countsLevel[lv]} câu`;
+      });
+
+      document.getElementById('filteredTotalBadge').textContent = `${pool.length} câu`;
+
+      const availTN = pool.filter(q => q.type === 'trac_nghiem').length;
+      const availDS = pool.filter(q => q.type === 'dung_sai').length;
+      const availTLN = pool.filter(q => q.type === 'tra_loi_ngan').length;
+
+      document.getElementById('availTN').textContent = availTN;
+      document.getElementById('availDS').textContent = availDS;
+      document.getElementById('availTLN').textContent = availTLN;
+
+      updateScorePreview();
+    }
+
+    function setExamDifficultyMode(mode) {
+      examDiffMode = mode;
+      const cardHard = document.getElementById('cardModeHard');
+      const cardEasy = document.getElementById('cardModeEasy');
+      const hardInfo = document.getElementById('hardTimeInfo');
+      const easyConfig = document.getElementById('easyTimeConfig');
+
+      if (mode === 'hard') {
+        cardHard.className = "cursor-pointer p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/40 transition flex flex-col justify-between";
+        cardEasy.className = "cursor-pointer p-3.5 rounded-xl border-2 border-slate-200 hover:border-slate-300 transition flex flex-col justify-between";
+        cardHard.querySelector('input').checked = true;
+        hardInfo.classList.remove('hidden');
+        easyConfig.classList.add('hidden');
+      } else {
+        cardEasy.className = "cursor-pointer p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/40 transition flex flex-col justify-between";
+        cardHard.className = "cursor-pointer p-3.5 rounded-xl border-2 border-slate-200 hover:border-slate-300 transition flex flex-col justify-between";
+        cardEasy.querySelector('input').checked = true;
+        hardInfo.classList.add('hidden');
+        easyConfig.classList.remove('hidden');
+      }
+    }
+
+    function setStandard28Questions() {
+      document.getElementById('countTN').value = 18;
+      document.getElementById('countDS').value = 4;
+      document.getElementById('countTLN').value = 6;
+      updateScorePreview();
+    }
+
+    function updateScorePreview() {
+      const nTN = Math.max(0, parseInt(document.getElementById('countTN').value) || 0);
+      const nDS = Math.max(0, parseInt(document.getElementById('countDS').value) || 0);
+      const nTLN = Math.max(0, parseInt(document.getElementById('countTLN').value) || 0);
+      const totalQ = nTN + nDS + nTLN;
+
+      const scoringMode = document.querySelector('input[name="scoringMode"]:checked').value;
+      let maxScore = 0;
+      if (scoringMode === 'proportional') {
+        maxScore = (nTN > 0 ? 4.5 : 0) + (nDS > 0 ? 4.0 : 0) + (nTLN > 0 ? 1.5 : 0);
+      } else {
+        maxScore = nTN * 0.25 + nDS * 1.0 + nTLN * 0.25;
+      }
+
+      document.getElementById('previewTotalQ').textContent = `${totalQ} câu`;
+      document.getElementById('previewMaxScore').textContent = `${maxScore.toFixed(2).replace('.', ',')} điểm`;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function pickQuestionsWithRatio(candidates, targetCount, enforceRatio) {
+      if (targetCount <= 0 || candidates.length === 0) return [];
+      const shuffled = shuffleArray(candidates);
+
+      if (!enforceRatio) {
+        return shuffled.slice(0, targetCount);
+      }
+
+      const groupNB_TH = shuffled.filter(q => q.level === 'NhanBiet' || q.level === 'ThongHieu');
+      const groupVD = shuffled.filter(q => q.level === 'VanDung');
+      const groupVDC = shuffled.filter(q => q.level === 'VanDungCao');
+
+      let needNB_TH = Math.round(targetCount * 0.6);
+      let needVD = Math.round(targetCount * 0.3);
+      let needVDC = targetCount - needNB_TH - needVD;
+      if (needVDC < 0) needVDC = 0;
+
+      const picked = [];
+      const pickedIds = new Set();
+
+      const takeFrom = (group, count) => {
+        for (const q of group) {
+          if (count <= 0) break;
+          if (!pickedIds.has(q.id)) {
+            picked.push(q);
+            pickedIds.add(q.id);
+            count--;
+          }
+        }
+      };
+
+      takeFrom(groupNB_TH, needNB_TH);
+      takeFrom(groupVD, needVD);
+      takeFrom(groupVDC, needVDC);
+
+      // Tự động lấy bù từ các mức độ lân cận nếu chương được chọn thiếu câu ở một mức độ
+      if (picked.length < targetCount) {
+        for (const q of shuffled) {
+          if (picked.length >= targetCount) break;
+          if (!pickedIds.has(q.id)) {
+            picked.push(q);
+            pickedIds.add(q.id);
+          }
+        }
+      }
+
+      return shuffleArray(picked);
+    }
+
+    function startQuiz() {
+      const sName = document.getElementById('studentNameInput').value.trim();
+      const sClass = document.getElementById('studentClassInput').value.trim();
+
+      if (!sName) {
+        showToast("Vui lòng nhập Họ và tên học sinh trước khi làm bài!", "warning");
+        document.getElementById('studentNameInput').focus();
+        return;
+      }
+
+      if (!sClass) {
+        showToast("Vui lòng nhập Lớp của bạn (VD: 12A1)!", "warning");
+        document.getElementById('studentClassInput').focus();
+        return;
+      }
+
+      studentProfile.name = sName;
+      studentProfile.className = sClass;
+      localStorage.setItem('chem_student_name', sName);
+      localStorage.setItem('chem_student_class', sClass);
+
+      const { checkedChapters, pool } = getFilteredPool();
+      if (checkedChapters.length === 0) {
+        showToast("Vui lòng tích chọn ít nhất 1 chương để ôn tập!", "warning");
+        return;
+      }
+
+      if (pool.length === 0) {
+        showToast("Không có câu hỏi nào khớp với Chương và Mức độ bạn đã chọn!", "error");
+        return;
+      }
+
+      const nTN = Math.max(0, parseInt(document.getElementById('countTN').value) || 0);
+      const nDS = Math.max(0, parseInt(document.getElementById('countDS').value) || 0);
+      const nTLN = Math.max(0, parseInt(document.getElementById('countTLN').value) || 0);
+
+      if (nTN + nDS + nTLN <= 0) {
+        showToast("Vui lòng chọn số lượng câu hỏi lớn hơn 0!", "warning");
+        return;
+      }
+
+      const enforceRatio = document.getElementById('enforceRatioCheckbox').checked;
+
+      const poolTN = pool.filter(q => q.type === 'trac_nghiem');
+      const poolDS = pool.filter(q => q.type === 'dung_sai');
+      const poolTLN = pool.filter(q => q.type === 'tra_loi_ngan');
+
+      const selectedTN = pickQuestionsWithRatio(poolTN, nTN, enforceRatio);
+      const selectedDS = pickQuestionsWithRatio(poolDS, nDS, enforceRatio);
+      const selectedTLN = pickQuestionsWithRatio(poolTLN, nTLN, enforceRatio);
+
+      activeQuizQuestions = shuffleArray([...selectedTN, ...selectedDS, ...selectedTLN]);
+
+      if (activeQuizQuestions.length === 0) {
+        showToast("Không tìm thấy câu hỏi thuộc phần bạn chọn trong các chương này!", "error");
+        return;
+      }
+
+      currentIdx = 0;
+      userResponses = [];
+
+      // Hiển thị tên HS trên thanh Header
+      document.getElementById('headerStudentText').textContent = `${studentProfile.name} (${studentProfile.className})`;
+      document.getElementById('headerStudentBadge').classList.remove('hidden');
+
+      document.getElementById('setupScreen').classList.add('hidden');
+      document.getElementById('resultScreen').classList.add('hidden');
+      document.getElementById('quizScreen').classList.remove('hidden');
+      document.getElementById('btnResetToHome').classList.remove('hidden');
+
+      renderCurrentQuestion();
+    }
+
+    function getQuestionDurationSeconds(q) {
+      if (examDiffMode === 'hard') {
+        return LEVEL_INFO[q.level]?.hardSeconds || 60;
+      } else {
+        const customSec = parseInt(document.getElementById('easyCustomSeconds').value);
+        return (!isNaN(customSec) && customSec >= 5) ? customSec : 120;
+      }
+    }
+
+    function renderCurrentQuestion() {
+      clearInterval(timerInterval);
+      const q = activeQuizQuestions[currentIdx];
+
+      document.getElementById('currentQIndex').textContent = currentIdx + 1;
+      document.getElementById('totalQCount').textContent = activeQuizQuestions.length;
+
+      document.getElementById('badgeQType').textContent = TYPE_INFO[q.type] || q.type;
+
+      const lvInfo = LEVEL_INFO[q.level] || { label: q.level, badgeClass: "bg-slate-100 text-slate-700" };
+      const badgeLv = document.getElementById('badgeQLevel');
+      badgeLv.textContent = lvInfo.label;
+      badgeLv.className = `px-2.5 py-1 rounded-lg text-xs font-bold ${lvInfo.badgeClass}`;
+
+      const chapTitle = formatChapterName(q.chapterId, q.grade, q.chapterName || q.chapter);
+      document.getElementById('badgeQChapter').textContent = chapTitle;
+
+      document.getElementById('questionContentBox').innerHTML = q.content;
+
+      const answerBox = document.getElementById('answerAreaBox');
+      answerBox.innerHTML = '';
+
+      if (q.type === 'trac_nghiem') {
+        const labels = ['A', 'B', 'C', 'D'];
+        answerBox.innerHTML = (q.answers || []).map((ansHtml, idx) => `
+          <label class="tn-option flex items-start gap-3.5 p-4 rounded-xl border-2 border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/30 cursor-pointer transition" onclick="selectTNOption(${idx})">
+            <input type="radio" name="tnChoice" value="${idx}" class="hidden" />
+            <div id="tnCircle_${idx}" class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0 transition">
+              ${labels[idx] || idx + 1}
+            </div>
+            <div class="text-sm md:text-base text-slate-800 pt-1 flex-1">${ansHtml}</div>
+          </label>
+        `).join('');
+      } else if (q.type === 'dung_sai') {
+        const subLabels = ['a)', 'b)', 'c)', 'd)'];
+        answerBox.innerHTML = `
+          <div class="text-xs font-semibold text-slate-500 mb-2">
+            Hãy chọn <b>Đúng</b> hoặc <b>Sai</b> cho mỗi phát biểu a, b, c, d dưới đây:
+          </div>
+          <div class="space-y-3">
+            ${(q.answers || []).map((item, idx) => `
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="text-sm md:text-base text-slate-800 flex items-start gap-2">
+                  <span class="font-bold text-indigo-600">${subLabels[idx]}</span>
+                  <div>${item.content}</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                  <button type="button" id="dsBtn_${idx}_true" onclick="selectDSOption(${idx}, true)" class="px-4 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 hover:bg-emerald-50 transition">
+                    Đúng
+                  </button>
+                  <button type="button" id="dsBtn_${idx}_false" onclick="selectDSOption(${idx}, false)" class="px-4 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 hover:bg-rose-50 transition">
+                    Sai
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (q.type === 'tra_loi_ngan') {
+        answerBox.innerHTML = `
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Nhập đáp số của bạn:</label>
+            <input
+              type="text"
+              id="tlnInput"
+              autocomplete="off"
+              placeholder="Ví dụ: 20 hoặc 61,2..."
+              class="w-full md:w-80 px-4 py-3 text-lg font-extrabold text-indigo-900 rounded-xl border-2 border-slate-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200 outline-none"
+            />
+            <p class="text-xs text-slate-400 mt-2">Hỗ trợ cả dấu phẩy (,) và dấu chấm (.) cho số thập phân.</p>
+          </div>
+        `;
+        setTimeout(() => document.getElementById('tlnInput')?.focus(), 50);
+      }
+
+      const btnNext = document.getElementById('btnNextQuestion');
+      if (currentIdx === activeQuizQuestions.length - 1) {
+        btnNext.innerHTML = `<i class="fa-solid fa-flag-checkered"></i> <span>Nộp bài & Xem điểm</span>`;
+        btnNext.className = "px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition flex items-center gap-2 ml-auto";
+      } else {
+        btnNext.innerHTML = `<span>Câu kế tiếp</span> <i class="fa-solid fa-arrow-right"></i>`;
+        btnNext.className = "px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition flex items-center gap-2 ml-auto";
+      }
+
+      timeTotalForCurrentQ = getQuestionDurationSeconds(q);
+      timeRemaining = timeTotalForCurrentQ;
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        timeRemaining--;
+        updateTimerUI();
+        if (timeRemaining <= 0) {
+          clearInterval(timerInterval);
+          submitCurrentQuestion(true);
+        }
+      }, 1000);
+    }
+
+    function selectTNOption(idx) {
+      tempTNSelection = idx;
+      document.querySelectorAll('.tn-option').forEach((el, i) => {
+        const circle = document.getElementById(`tnCircle_${i}`);
+        if (i === idx) {
+          el.classList.add('border-indigo-600', 'bg-indigo-50/50');
+          el.classList.remove('border-slate-200');
+          circle.className = "w-8 h-8 rounded-lg bg-indigo-600 text-white font-extrabold text-sm flex items-center justify-center shrink-0 transition";
+        } else {
+          el.classList.remove('border-indigo-600', 'bg-indigo-50/50');
+          el.classList.add('border-slate-200');
+          circle.className = "w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0 transition";
+        }
+      });
+    }
+
+    function selectDSOption(statementIdx, val) {
+      tempDSSelections[statementIdx] = val;
+      const btnTrue = document.getElementById(`dsBtn_${statementIdx}_true`);
+      const btnFalse = document.getElementById(`dsBtn_${statementIdx}_false`);
+
+      if (val === true) {
+        btnTrue.className = "px-4 py-1.5 rounded-lg border-2 border-emerald-600 bg-emerald-600 text-xs font-bold text-white shadow-sm transition";
+        btnFalse.className = "px-4 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 hover:bg-rose-50 transition";
+      } else {
+        btnFalse.className = "px-4 py-1.5 rounded-lg border-2 border-rose-600 bg-rose-600 text-xs font-bold text-white shadow-sm transition";
+        btnTrue.className = "px-4 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-600 hover:bg-emerald-50 transition";
+      }
+    }
+
+    function updateTimerUI() {
+      const mins = Math.floor(Math.max(0, timeRemaining) / 60);
+      const secs = Math.max(0, timeRemaining) % 60;
+      document.getElementById('timerText').textContent =
+        `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+      const pct = timeTotalForCurrentQ > 0 ? (Math.max(0, timeRemaining) / timeTotalForCurrentQ) * 100 : 0;
+      const bar = document.getElementById('timerProgressBar');
+      const iconBox = document.getElementById('timerIconBox');
+      bar.style.width = `${pct}%`;
+
+      if (timeRemaining <= 10) {
+        bar.className = "h-full bg-rose-500 transition-all duration-300";
+        iconBox.className = "w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg font-bold animate-pulse";
+      } else if (timeRemaining <= 30) {
+        bar.className = "h-full bg-amber-500 transition-all duration-300";
+        iconBox.className = "w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg font-bold";
+      } else {
+        bar.className = "h-full bg-emerald-500 transition-all duration-300";
+        iconBox.className = "w-11 h-11 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg font-bold";
+      }
+    }
+
+    function submitCurrentQuestion(isTimeout = false) {
+      clearInterval(timerInterval);
+      const q = activeQuizQuestions[currentIdx];
+      let userAns = null;
+
+      if (q.type === 'trac_nghiem') {
+        userAns = tempTNSelection;
+      } else if (q.type === 'dung_sai') {
+        userAns = [...tempDSSelections];
+      } else if (q.type === 'tra_loi_ngan') {
+        const inp = document.getElementById('tlnInput');
+        userAns = inp ? inp.value.trim() : '';
+      }
+
+      userResponses.push({
+        question: q,
+        userAnswer: userAns,
+        timeSpent: timeTotalForCurrentQ - Math.max(0, timeRemaining),
+        isTimeout
+      });
+
+      tempTNSelection = null;
+      tempDSSelections = [null, null, null, null];
+
+      currentIdx++;
+      if (currentIdx < activeQuizQuestions.length) {
+        renderCurrentQuestion();
+      } else {
+        finishAndGradeQuiz();
+      }
+    }
+
+    function compareShortAnswer(userStr, correctStr) {
+      if (!userStr || correctStr === null || correctStr === undefined) return false;
+      const cleanU = String(userStr).trim().replace(',', '.').toLowerCase();
+      const cleanC = String(correctStr).trim().replace(',', '.').toLowerCase();
+      if (cleanU === cleanC) return true;
+      const numU = parseFloat(cleanU);
+      const numC = parseFloat(cleanC);
+      if (!isNaN(numU) && !isNaN(numC)) {
+        return Math.abs(numU - numC) < 1e-6;
+      }
+      return false;
+    }
+
+    function finishAndGradeQuiz() {
+      document.getElementById('quizScreen').classList.add('hidden');
+      document.getElementById('resultScreen').classList.remove('hidden');
+
+      // Điền thông tin học sinh lên bảng kết quả
+      document.getElementById('resultStudentName').textContent = studentProfile.name;
+      document.getElementById('resultStudentClass').textContent = studentProfile.className;
+      document.getElementById('resultSelectedGrades').textContent =
+        Array.from(selectedGrades).sort((a, b) => Number(a) - Number(b)).join(', ');
+
+      const scoringMode = document.querySelector('input[name="scoringMode"]:checked').value;
+
+      const totalTN = userResponses.filter(r => r.question.type === 'trac_nghiem').length;
+      const totalDS = userResponses.filter(r => r.question.type === 'dung_sai').length;
+      const totalTLN = userResponses.filter(r => r.question.type === 'tra_loi_ngan').length;
+
+      const pointPerTN = scoringMode === 'proportional' ? (totalTN > 0 ? 4.5 / totalTN : 0) : 0.25;
+      const maxPointPerDS = scoringMode === 'proportional' ? (totalDS > 0 ? 4.0 / totalDS : 0) : 1.0;
+      const pointPerTLN = scoringMode === 'proportional' ? (totalTLN > 0 ? 1.5 / totalTLN : 0) : 0.25;
+
+      let scoreTN = 0, correctCountTN = 0;
+      let scoreDS = 0, totalCorrectStatementsDS = 0;
+      let scoreTLN = 0, correctCountTLN = 0;
+
+      const dsMultiplier = { 0: 0, 1: 0.1, 2: 0.25, 3: 0.5, 4: 1.0 };
+
+      const gradedItems = userResponses.map((item, idx) => {
+        const q = item.question;
+        let earned = 0;
+        let maxP = 0;
+        let isFullCorrect = false;
+        let dsCorrectSubCount = 0;
+
+        if (q.type === 'trac_nghiem') {
+          maxP = pointPerTN;
+          if (item.userAnswer !== null && Number(item.userAnswer) === Number(q.correctAnswer)) {
+            earned = pointPerTN;
+            isFullCorrect = true;
+            correctCountTN++;
+          }
+          scoreTN += earned;
+        } else if (q.type === 'dung_sai') {
+          maxP = maxPointPerDS;
+          const userArr = Array.isArray(item.userAnswer) ? item.userAnswer : [null, null, null, null];
+          (q.answers || []).forEach((ansObj, sIdx) => {
+            if (userArr[sIdx] === ansObj.correct) {
+              dsCorrectSubCount++;
+            }
+          });
+          totalCorrectStatementsDS += dsCorrectSubCount;
+          earned = maxPointPerDS * (dsMultiplier[dsCorrectSubCount] || 0);
+          if (dsCorrectSubCount === 4) isFullCorrect = true;
+          scoreDS += earned;
+        } else if (q.type === 'tra_loi_ngan') {
+          maxP = pointPerTLN;
+          if (compareShortAnswer(item.userAnswer, q.correctAnswer)) {
+            earned = pointPerTLN;
+            isFullCorrect = true;
+            correctCountTLN++;
+          }
+          scoreTLN += earned;
+        }
+
+        return { ...item, earned, maxP, isFullCorrect, dsCorrectSubCount, index: idx + 1 };
+      });
+
+      const totalEarned = scoreTN + scoreDS + scoreTLN;
+      const totalMax = (totalTN * pointPerTN) + (totalDS * maxPointPerDS) + (totalTLN * pointPerTLN);
+
+      document.getElementById('finalTotalScore').textContent = totalEarned.toFixed(2).replace('.', ',');
+      document.getElementById('finalMaxScore').textContent = totalMax.toFixed(2).replace('.', ',');
+
+      document.getElementById('resScoreTN').textContent = `${scoreTN.toFixed(2)} / ${(totalTN * pointPerTN).toFixed(2)} đ`;
+      document.getElementById('resDetailTN').textContent = `Đúng ${correctCountTN} / ${totalTN} câu (${pointPerTN.toFixed(2)}đ/câu)`;
+
+      document.getElementById('resScoreDS').textContent = `${scoreDS.toFixed(2)} / ${(totalDS * maxPointPerDS).toFixed(2)} đ`;
+      document.getElementById('resDetailDS').textContent = `Đúng ${totalCorrectStatementsDS} / ${totalDS * 4} ý (${maxPointPerDS.toFixed(2)}đ tối đa/câu)`;
+
+      document.getElementById('resScoreTLN').textContent = `${scoreTLN.toFixed(2)} / ${(totalTLN * pointPerTLN).toFixed(2)} đ`;
+      document.getElementById('resDetailTLN').textContent = `Đúng ${correctCountTLN} / ${totalTLN} câu (${pointPerTLN.toFixed(2)}đ/câu)`;
+
+      const totalQ = activeQuizQuestions.length;
+      const nbThCount = activeQuizQuestions.filter(q => q.level === 'NhanBiet' || q.level === 'ThongHieu').length;
+      const vdCount = activeQuizQuestions.filter(q => q.level === 'VanDung').length;
+      const vdcCount = activeQuizQuestions.filter(q => q.level === 'VanDungCao').length;
+
+      document.getElementById('resultRatioSummary').innerHTML =
+        `Phân bổ độ khó đề đã làm: <b>NB + TH: ${nbThCount} câu (${Math.round(nbThCount / totalQ * 100)}%)</b> • <b>VD: ${vdCount} câu (${Math.round(vdCount / totalQ * 100)}%)</b> • <b>VDC: ${vdcCount} câu (${Math.round(vdcCount / totalQ * 100)}%)</b>`;
+
+      renderReviewList(gradedItems);
+    }
+
+    function renderReviewList(gradedItems) {
+      const container = document.getElementById('reviewListContainer');
+      const labels = ['A', 'B', 'C', 'D'];
+      const subLabels = ['a)', 'b)', 'c)', 'd)'];
+
+      container.innerHTML = gradedItems.map(item => {
+        const q = item.question;
+        const lvInfo = LEVEL_INFO[q.level] || { label: q.level, badgeClass: "bg-slate-100 text-slate-700" };
+        let detailHtml = '';
+
+        if (q.type === 'trac_nghiem') {
+          detailHtml = `<div class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-3">` +
+            (q.answers || []).map((ans, idx) => {
+              const isCorrect = Number(q.correctAnswer) === idx;
+              const isUser = item.userAnswer !== null && Number(item.userAnswer) === idx;
+              let cls = "border-slate-200 bg-white text-slate-700";
+              if (isCorrect) cls = "border-emerald-500 bg-emerald-50 text-emerald-900 font-semibold";
+              else if (isUser && !isCorrect) cls = "border-rose-500 bg-rose-50 text-rose-900";
+
+              return `
+                <div class="p-2.5 rounded-lg border ${cls} text-sm flex items-center gap-2">
+                  <span class="font-bold">${labels[idx]}.</span>
+                  <div class="flex-1">${ans}</div>
+                  ${isCorrect ? '<i class="fa-solid fa-check text-emerald-600"></i>' : ''}
+                  ${isUser && !isCorrect ? '<i class="fa-solid fa-xmark text-rose-600"></i>' : ''}
+                </div>
+              `;
+            }).join('') + `</div>`;
+        } else if (q.type === 'dung_sai') {
+          const userArr = Array.isArray(item.userAnswer) ? item.userAnswer : [null, null, null, null];
+          detailHtml = `
+            <div class="mt-3 text-xs font-bold text-indigo-700 mb-1.5">
+              Số ý trả lời đúng: ${item.dsCorrectSubCount} / 4 ý
+            </div>
+            <div class="space-y-2">
+              ${(q.answers || []).map((ansObj, sIdx) => {
+                const uVal = userArr[sIdx];
+                const isSubOk = uVal === ansObj.correct;
+                const uText = uVal === true ? 'Đúng' : (uVal === false ? 'Sai' : 'Chưa chọn');
+                const cText = ansObj.correct ? 'Đúng' : 'Sai';
+                return `
+                  <div class="p-2.5 rounded-lg border ${isSubOk ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/50'} text-sm flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-start gap-2 flex-1">
+                      <span class="font-bold">${subLabels[sIdx]}</span>
+                      <div>${ansObj.content}</div>
+                    </div>
+                    <div class="text-xs font-semibold shrink-0">
+                      Bạn chọn: <span class="${isSubOk ? 'text-emerald-700' : 'text-rose-600'} font-bold">${uText}</span>
+                      | Đáp án: <span class="text-emerald-700 font-bold">${cText}</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else if (q.type === 'tra_loi_ngan') {
+          detailHtml = `
+            <div class="mt-3 flex flex-wrap gap-3 text-sm">
+              <div class="px-3.5 py-2 rounded-lg border ${item.isFullCorrect ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-rose-300 bg-rose-50 text-rose-800'}">
+                Câu trả lời của bạn: <b>${item.userAnswer || '(Bỏ trống)'}</b>
+              </div>
+              <div class="px-3.5 py-2 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800">
+                Đáp án đúng: <b>${q.correctAnswer}</b>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/40">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-bold">Câu ${item.index}</span>
+                <span class="px-2 py-0.5 rounded text-xs font-bold ${lvInfo.badgeClass}">${lvInfo.label}</span>
+                <span class="text-xs text-slate-500">${TYPE_INFO[q.type]}</span>
+                ${item.isTimeout ? '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-xs font-bold">Hết giờ</span>' : ''}
+              </div>
+              <div class="text-sm font-extrabold ${item.earned > 0 ? 'text-emerald-600' : 'text-rose-600'}">
+                +${item.earned.toFixed(2)} / ${item.maxP.toFixed(2)} điểm
+              </div>
+            </div>
+            <div class="question-content text-sm md:text-base text-slate-800">${q.content}</div>
+            ${detailHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function backToSetup() {
+      clearInterval(timerInterval);
+      document.getElementById('quizScreen').classList.add('hidden');
+      document.getElementById('resultScreen').classList.add('hidden');
+      document.getElementById('setupScreen').classList.remove('hidden');
+      document.getElementById('btnResetToHome').classList.add('hidden');
+      document.getElementById('headerStudentBadge').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
